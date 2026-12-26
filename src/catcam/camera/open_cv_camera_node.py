@@ -5,6 +5,7 @@ from math import floor
 import numpy as np
 from queue import Queue
 import threading
+from catcam.broker import MessageQueueFactory
 
 
 class OpenCVCameraNode(Node):
@@ -19,13 +20,14 @@ class OpenCVCameraNode(Node):
             target=self.camera_loop
         )
         self.queue = Queue(30)
+        self.message_queue = MessageQueueFactory.get()
 
     def startup(self, daemon=False):
         self.cap = cv2.VideoCapture(self.video_uri)
         k = 0
         deltas = []
         prev_time = time.perf_counter()
-        while self.cap.isOpened() and k < 31:
+        while self.cap.isOpened() and k < 101:
             ret, frame = self.cap.read()
             if not ret:
                 self.logger.error('Could not read frame during startup')
@@ -39,7 +41,8 @@ class OpenCVCameraNode(Node):
         self.drop = self.camera_rate * self.period
         if abs(self.drop - floor(self.drop)) > 1e-3:
             self.logger.error(
-                'Node rate must be an integer multiple of camera rate'
+                f'Node rate must be an integer multiple of camera rate {0:.2f}',
+                self.drop
             )
             return
         self.drop_count = 0
@@ -49,12 +52,13 @@ class OpenCVCameraNode(Node):
     def shutdown(self):
         self.camera_thread.join()
         self.cap.release()
+        self.queue.shutdown()
         return super().shutdown()
 
     def loop_helper(self):
         if self.queue.empty():
             return
-        self.frame = self.queue.get()
+        self.message_queue.publish('/camera/raw', self.queue.get())
 
     def camera_loop(self):
         if self.drop_count == 0:
@@ -63,7 +67,7 @@ class OpenCVCameraNode(Node):
                 self.logger.warn('Error grabbing frame')
                 return
             self.logger.info('Got Frame')
-            self.queue.put(frame)
+            self.queue.put(frame.tolist())
         else:
             self.cap.grab()
 
