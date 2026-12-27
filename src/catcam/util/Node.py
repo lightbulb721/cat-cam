@@ -33,7 +33,7 @@ class Node(ABC):
                         time.sleep(sleep_time)
                     else:
                         self.logger.warn(
-                            'execution time longer than expected by {:.2f}', -sleep_time)
+                            'execution time longer than expected by %.2f', -sleep_time)
                 except KeyboardInterrupt:
                     self.running = False
                     break

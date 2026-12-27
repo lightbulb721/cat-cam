@@ -61,14 +61,14 @@ class OpenCVCameraNode(Node):
         self.message_queue.publish('/camera/raw', self.queue.get())
 
     def camera_loop(self):
-        if self.drop_count == 0:
-            ret, frame = self.cap.read()
-            if not ret:
-                self.logger.warn('Error grabbing frame')
-                return
-            self.logger.info('Got Frame')
-            self.queue.put(frame.tolist())
-        else:
-            self.cap.grab()
+        while self.running:
+            if self.drop_count == 0:
+                ret, frame = self.cap.read()
+                if not ret:
+                    self.logger.warn('Error grabbing frame')
+                    return
+                self.queue.put(frame.tolist())
+            else:
+                self.cap.grab()
 
-        self.drop_count = (self.drop_count + 1) % self.drop
+            self.drop_count = (self.drop_count + 1) % self.drop
