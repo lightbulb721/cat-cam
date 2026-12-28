@@ -17,8 +17,8 @@ class LoggingNode(Node):
         self.file = open(self.file_location, 'w')
         message_queue = MessageQueueFactory.get()
         for queue in self.names:
-            def callback(message):
-                self.queue.put((queue, message))
+            def callback(q, message):
+                self.queue.put((q, message))
             message_queue.subscribe(queue, callback)
 
         return super().startup(daemon)
@@ -29,6 +29,6 @@ class LoggingNode(Node):
         return super().shutdown()
 
     def loop_helper(self):
-        while not self.queue.empty():
+        while not self.queue.empty() and self.running:
             queue, message = self.queue.get()
-            self.file.write(json.dumps({queue: message}))
+            self.file.write(json.dumps({queue: message}) + '\n')

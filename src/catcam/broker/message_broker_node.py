@@ -32,4 +32,4 @@ class MessageBrokerNode(Node, MessageQueue):
         with self.lock:
             callbacks = self.callbacks.get(queue, []).copy()
         for callback in callbacks:
-            self.pool.submit(callback, message)
+            self.pool.submit(callback, queue, message)

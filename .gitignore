@@ -221,4 +221,9 @@ __marimo__/
 
 # vscode 
 .vscode/
+
+# models
+*.pt
+
+# logging
 log.json

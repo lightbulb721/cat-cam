@@ -37,23 +37,27 @@ class OpenCVCameraNode(Node):
             deltas.append(curr_time - prev_time)
             prev_time = curr_time
             k += 1
-        self.camera_rate = round(len(deltas[1:]) / np.sum(deltas[1:]))
+        deltas = np.array(deltas)
+        std = np.std(deltas)
+        mean = np.mean(deltas)
+        deltas = deltas[deltas < mean + 3 * std]
+        self.camera_rate = round(len(deltas) / np.sum(deltas))
         self.drop = self.camera_rate * self.period
         if abs(self.drop - floor(self.drop)) > 1e-3:
             self.logger.error(
-                f'Node rate must be an integer multiple of camera rate {0:.2f}',
+                'Node rate must be an integer multiple of camera rate %.2f',
                 self.drop
             )
             return
         self.drop_count = 0
-        self.camera_thread.start()
         super().startup(daemon=daemon)
+        self.camera_thread.start()
 
     def shutdown(self):
+        super().shutdown()
         self.camera_thread.join()
         self.cap.release()
         self.queue.shutdown()
-        return super().shutdown()
 
     def loop_helper(self):
         if self.queue.empty():
